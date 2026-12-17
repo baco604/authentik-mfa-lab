@@ -29,6 +29,12 @@ Authentik ships with an MFA validation stage (`default-authentication-mfa-valida
 
 Then I checked the login flow without changing it: identification (10), password (20), MFA validation (30), login (100). Two validation stages in the same flow would ask users for a code twice.
 
+![The MFA validation stage set to force enrollment, with the TOTP setup stage selected](screenshots/01-mfa-stage-settings.png)
+*The stage after my change: users with no authenticator must enroll one, and enrollment uses the TOTP setup stage.*
+
+![The login flow's stage bindings, with MFA validation at order 30](screenshots/02-stage-bindings.png)
+*The login flow: identify, password, MFA at order 30, then sign in. One validation stage, not two.*
+
 ## The thing to get right: the admin is gated too
 
 The MFA stage sits in the login flow that every account uses, `akadmin` included. Lockout recovery happens in the admin console, so if the admin loses their authenticator, the recovery path is behind the same gate and there's no way back in from the browser.
@@ -41,6 +47,15 @@ So the admin goes first: enroll the admin's authenticator, keep it, and give the
 - On the next login, there was no QR code, only a prompt for the code. A password alone no longer gets the user in.
 - The device showed up as **TOTP Authenticator** under the user's Credentials / Tokens > MFA Authenticators in the admin console.
 - For lockout recovery, I deleted the device as admin, and the user's next sign-in walked them through enrollment again.
+
+![TOTP enrollment screen with the QR code blurred](screenshots/03-totp-enrollment-qr-blurred.png)
+*The TOTP enrollment screen. The QR code is blurred because it encodes the account's secret.*
+
+![The login asking for an authentication code after the password](screenshots/04-totp-prompt-at-login.png)
+*A later login: after the password, the user is asked for a code from their authenticator app.*
+
+![Admin view of a user's MFA authenticators, showing a TOTP device and a static token](screenshots/05-admin-mfa-authenticators.png)
+*The admin view of the test user's devices: a TOTP Authenticator and backup codes (Static Token). Deleting a device here is the lockout recovery.*
 
 ## What I'd change for a real company
 
