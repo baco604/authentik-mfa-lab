@@ -1,6 +1,6 @@
 # authentik-mfa-lab: Enforcing MFA at Sign-In
 
-Turning on TOTP multi-factor authentication for every account in an identity provider (Authentik), with enrollment built into the first sign-in and a tested way to recover a locked-out user.
+Turning on TOTP multi-factor authentication in an identity provider (Authentik) for a group of users that includes the admin, with enrollment built into the first sign-in and a tested way to recover a locked-out user.
 
 **Where I built it:** In a personal lab environment, not in production.
 
@@ -8,11 +8,11 @@ Turning on TOTP multi-factor authentication for every account in an identity pro
 
 | What I set up | What it changes |
 |---|---|
-| Switched on the MFA stage Authentik ships | Every sign-in now needs a TOTP code after the password. |
+| Switched on the MFA stage Authentik ships | Members of the MFA Required Users group, the admin included, need a TOTP code after their password. |
 | Forced enrollment inside the login | A user with no authenticator is stopped at a QR code and enrolled before they get in. There's no separate enrollment link to send. |
 | Lockout recovery from the admin console | Deleting a user's lost device sends them back through enrollment at their next sign-in. |
 | (Optional) Backup codes | Users, the admin included, can enroll one-time recovery codes in case they lose their phone. |
-| (Optional) Conditional MFA by group | An expression policy applies MFA only to members of a chosen group. |
+| Conditional MFA by group | An expression policy on the MFA stage's binding limits MFA to members of MFA Required Users. |
 
 ## What it runs on
 
@@ -35,9 +35,17 @@ Then I checked the login flow without changing it: identification (10), password
 ![The login flow's stage bindings, with MFA validation at order 30](screenshots/02-stage-bindings.png)
 *The login flow: identify, password, MFA at order 30, then sign in. One validation stage, not two.*
 
+## The bug I fixed: a group check that did nothing
+
+I wanted MFA only for members of a group, so I wrote an expression policy (`ak_is_group_member(request.user, name="MFA Required Users")`) and bound it to the MFA stage's binding in the login flow. It made no difference: everyone still got the MFA prompt.
+
+The binding already held a policy Authentik ships, which passes for every password login, and the binding's **policy engine mode** was **ANY**. On ANY, one passing policy is enough, so the shipped policy let everyone through to MFA and my group check never counted. I switched the mode to **ALL**, so both policies have to pass and only group members get the MFA stage.
+
+Switching to ALL had a side effect: `akadmin` wasn't in the group, so the admin would have signed in with a password alone. I added it to the group.
+
 ## The thing to get right: the admin is gated too
 
-The MFA stage sits in the login flow that every account uses, `akadmin` included. Lockout recovery happens in the admin console, so if the admin loses their authenticator, the recovery path is behind the same gate and there's no way back in from the browser.
+The MFA stage sits in the login flow that every account uses, and `akadmin` is in MFA Required Users, so the admin gets the MFA prompt too. Lockout recovery happens in the admin console, so if the admin loses their authenticator, the recovery path is behind the same gate and there's no way back in from the browser.
 
 So the admin goes first: enroll the admin's authenticator, keep it, and give the admin backup codes before any users are enrolled. The full reasoning is in the [RUNBOOK](RUNBOOK.md).
 
@@ -70,7 +78,7 @@ I built this in Authentik. Other platforms use different names for the same idea
 
 | What I built | Microsoft Entra ID | Okta |
 |---|---|---|
-| MFA stage switched on for every sign-in | Conditional Access policy with the grant control *Require multifactor authentication* | Authentication policy rule that requires MFA |
+| MFA required at sign-in for one group | Conditional Access policy assigned to that group, with the grant control *Require multifactor authentication* | Authentication policy rule scoped to that group that requires MFA |
 | Enrollment forced inside the first sign-in | Combined security info registration in interrupt mode | Authenticator enrollment policy |
 | TOTP from an authenticator app | Microsoft Authenticator OTP, or third-party software OATH tokens | Okta Verify or Google Authenticator |
 | Deleting a lost device so the user enrolls again | Authentication methods > *Require re-register MFA* | Reset the user's authenticators |
