@@ -72,6 +72,10 @@ So the admin goes first: enroll the admin's authenticator, keep it, and give the
 - **Announce the change first.** Users, the help desk and admins should hear about it before switching it on, so the first QR code isn't a surprise.
 - **Run on HTTPS.** The lab runs on plain HTTP; production shouldn't.
 
+## Work samples
+
+After the build, I worked the lab's help desk ticket queue: a request to turn MFA on for everyone overnight, an MFA reset for a new phone, and a user who got in with just a password. My replies, the lab's automated checks, and what I'd do differently are in [Module 2 work samples](work-samples/module-2-work-samples.md).
+
 ## How this maps to enterprise IAM platforms
 
 I built this in Authentik. Other platforms use different names for the same ideas. This is a concepts map, not a claim of hands-on experience with each one.
